@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Billing Invoice</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        /* RESET & BASE STYLES */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            padding: 10px;
+            margin: 0;
+        }
+
+        .container {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 3px solid #f0c000;
+            padding-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        /* --- CUSTOMER SECTION --- */
+        .customer-section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            background-color: #fffbe6;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #e0d080;
+        }
+
+        .input-group { display: flex; align-items: center; gap: 10px; }
+        .name-group { flex: 1; min-width: 200px; }
+        .date-group { width: auto; flex-shrink: 0; }
+
+        .customer-section label { font-weight: bold; font-size: 16px; color: #333; white-space: nowrap; }
+        .customer-section input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+        .date-group input { width: 160px; }
+
+        /* --- TABLE STYLING (Input Form) --- */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        thead { background-color: #f0c000; color: black; border-bottom: 2px solid #d4a000; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { font-weight: 700; text-transform: uppercase; font-size: 13px; }
+        select, input[type="number"], input[type="text"] { padding: 10px; border: 1px solid #ccc; border-radius: 4px; width: 100%; font-size: 14px; }
+        input[readonly] { background-color: #fdfdfd; border: 1px solid #eee; color: #333; font-weight: 600; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: background-color 0.2s;
+        }
+
+        /* Add Item Button - Full width above totals */
+        .btn-add-wide {
+            background-color: #f0c000;
+            color: black;
+            width: 100%;
+            margin-bottom: 20px;
+            padding: 15px; /* Slightly taller */
+        }
+        .btn-add-wide:hover { background-color: #d4a000; }
+
+        /* Container for bottom action buttons */
+        .action-buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        /* Black Action Buttons (Updated from Navy) */
+        .btn-black {
+            background-color: #000000; /* Black */
+            color: white;
+            flex: 1; /* Share space equally */
+            padding: 15px;
+            font-size: 18px;
+        }
+        .btn-black:hover { background-color: #333333; } /* Dark Grey on Hover */
+        
+        .btn-remove {
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: none;
+        }
+
+        /* TOTALS SECTION */
+        .totals-section {
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+            background: #fbfbfb;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .total-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px; color: #555; }
+        .total-val { font-weight: bold; color: #000; }
+        .discount-text { color: #27ae60 !important; font-size: 18px !important; }
+        .grand-total-text { font-size: 22px !important; color: #2c3e50 !important; }
+
+        /* --- MOBILE SCREEN STYLES (Cards) --- */
+        @media screen and (max-width: 768px) {
+            thead { display: none; }
+            tr { display: block; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow: hidden; }
+            td { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 15px; text-align: right; }
+            td::before { content: attr(data-label); font-weight: bold; text-transform: uppercase; font-size: 12px; color: #777; text-align: left; flex: 1; }
+            td input, td select { width: 60%; text-align: right; }
+            td[data-label="Product Description"] { display: block; text-align: left; background-color: #f0c000; color: black; }
+            td[data-label="Product Description"]::before { display: none; }
+            td[data-label="Product Description"] select { width: 100%; text-align: left; background: white; }
+            td[data-label="Sr."] { display: none; }
+            td[data-label="Action"] { justify-content: center; background: #fff0f0; }
+            td[data-label="Action"]::before { display: none; }
+            .btn-remove { width: 100%; padding: 10px; font-size: 16px; }
+            .customer-section { display: block; }
+            .name-group { width: 100%; margin-bottom: 10px; }
+            .date-group { width: 100%; }
+            .date-group input { width: 100%; }
+            /* Stack action buttons on smaller screens */
+            .action-buttons-container { flex-direction: column; gap: 10px; }
+        }
+
+        /* --- HIDDEN EXPORT CONTAINER (Image Generation Style) --- */
+        #exportContainer {
+            position: absolute; left: -9999px; top: 0; width: 900px; background-color: white; padding: 40px; font-family: 'Segoe UI', sans-serif; color: #000;
+        }
+        #exportTable { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        #exportTable th { background-color: #f0c000; color: black; font-weight: bold; padding: 12px; border: 1px solid #ccc; text-align: left; }
+        #exportTable td { padding: 10px; border: 1px solid #ccc; text-align: left; }
+        #exportTable tr:nth-child(even) { background-color: #f9f9f9; }
+        #exportTable tr:nth-child(odd) { background-color: #ffffff; }
+
+        /* --- PRINT STYLES --- */
+        @media print {
+            .btn-add-wide, .action-buttons-container, .no-print-col { display: none !important; }
+            .container { box-shadow: none; border: none; padding: 0; margin: 0; width: 100%; max-width: 100%; }
+            body { background-color: white; padding: 0; }
+            thead { display: table-header-group !important; }
+            tr { display: table-row !important; border: none !important; box-shadow: none !important; margin: 0 !important; }
+            td { display: table-cell !important; text-align: left !important; padding: 8px !important; border-bottom: 1px solid #ddd !important; }
+            td::before { display: none !important; } 
+            td input, td select { width: 100% !important; text-align: left !important; border: none !important; background: transparent !important; padding: 0 !important; }
+            select { appearance: none; -webkit-appearance: none; }
+            .totals-section { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Billing Invoice</h2>
+    
+    <div class="customer-section">
+        <div class="input-group name-group">
+            <label for="customerName">Customer Name:</label>
+            <input type="text" id="customerName" placeholder="Enter Name Here...">
+        </div>
+        <div class="input-group date-group">
+            <label for="billingDate">Date:</label>
+            <input type="date" id="billingDate">
+        </div>
+    </div>
+
+    <table id="billingTable">
+        <thead>
+            <tr>
+                <th style="width: 5%;">Sr.</th>
+                <th style="width: 30%;">Product Description</th>
+                <th style="width: 10%;">MRP (₹)</th>
+                <th style="width: 10%;">DP (₹)</th>
+                <th style="width: 8%;">PV</th>
+                <th style="width: 10%;">Retail Disc.</th>
+                <th style="width: 8%;">Qty</th>
+                <th style="width: 12%;">Total DP</th>
+                <th style="width: 5%;" class="no-print-col">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+
+    <button class="btn btn-add-wide" onclick="addRow()">
+        + Add Item
+    </button>
+
+    <div class="totals-section">
+        <div class="total-row">
+            <span>Total MRP:</span> 
+            <span class="total-val" id="grandTotalMrp">0.00</span>
+        </div>
+        <div class="total-row">
+            <span>Total PV:</span> 
+            <span class="total-val" id="grandTotalPv">0.00</span>
+        </div>
+        <div class="total-row">
+            <span style="color: #27ae60;">Total Savings:</span> 
+            <span class="total-val discount-text" id="grandTotalDisc">0.00</span>
+        </div>
+        <hr>
+        <div class="total-row" style="align-items: center;">
+            <span style="font-size: 18px; font-weight: bold;">Grand Total (DP):</span> 
+            <span class="total-val grand-total-text" id="grandTotalDp">0.00</span>
+        </div>
+    </div>
+
+    <div class="action-buttons-container">
+        <button class="btn btn-black" onclick="shareAsImage()">
+            <span>📷</span> Share as Image
+        </button>
+        <button class="btn btn-black" onclick="window.print()">
+            <span>📄</span> Print / Save as PDF
+        </button>
+    </div>
+
+</div>
+
+<div id="exportContainer">
+    <h2 style="margin-bottom: 5px;">Billing Invoice</h2>
+    <div style="margin-bottom: 20px; font-size: 18px;">
+        <strong>Customer:</strong> <span id="exportName"></span> 
+        <span style="float: right;"><strong>Date:</strong> <span id="exportDate"></span></span>
+    </div>
+    
+    <table id="exportTable">
+        <thead>
+            <tr>
+                <th>Sr.</th>
+                <th>Product Description</th>
+                <th>MRP</th>
+                <th>DP</th>
+                <th>PV</th>
+                <th>Disc.</th>
+                <th>Qty</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="exportBody">
+            </tbody>
+    </table>
+
+    <div style="margin-top: 30px; text-align: right; font-size: 18px; line-height: 1.6;">
+        <div>Total MRP: <span id="expTotalMrp" style="font-weight:bold;">0.00</span></div>
+        <div>Total PV: <span id="expTotalPv" style="font-weight:bold;">0.00</span></div>
+        <div style="color: #27ae60;">Total Savings: <span id="expTotalDisc" style="font-weight:bold;">0.00</span></div>
+        <div style="font-size: 24px; font-weight: bold; margin-top: 10px; border-top: 2px solid #ccc; padding-top: 10px;">
+            Grand Total: <span id="expGrandTotal">0.00</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const productDB = [
+        { id: 1, name: "Alkocare+ 1 Bottle", mrp: 2500.00, dp: 1800.00, pv: 0.25, disc: 700.00 },
+        { id: 2, name: "Alkocare+ 2 Bottle", mrp: 5000.00, dp: 3600.00, pv: 0.72, disc: 1400.00 },
+        { id: 3, name: "Arthosky 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 4, name: "Cholosky 60 Capsules for Liver", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 5, name: "Diabetic Care Kit", mrp: 6998.00, dp: 5400.00, pv: 1.00, disc: 1598.00 },
+        { id: 6, name: "Diabosky 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 7, name: "Digisky 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 8, name: "Female Care 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 9, name: "Gastro X 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 10, name: "Kidney Care 60 Tablet", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 11, name: "Lifoprash G1+ - 250 gm", mrp: 5000.00, dp: 3300.00, pv: 0.50, disc: 1700.00 },
+        { id: 12, name: "Lifoprash G1+ 1 Trial Pack (140 gm)", mrp: 2700.00, dp: 1800.00, pv: 0.25, disc: 900.00 },
+        { id: 13, name: "Lifoprash G1+ 4 Trial Pack (4 X 140 gm)", mrp: 10000.00, dp: 5500.00, pv: 1.00, disc: 4500.00 },
+        { id: 14, name: "Lifoprash G1+ Combo Pack (250gm + 140gm)", mrp: 7700.00, dp: 4500.00, pv: 0.80, disc: 3200.00 },
+        { id: 15, name: "M-Gain 30 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 16, name: "Pilostox 30 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 17, name: "Shilajeet 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 18, name: "Thyrovin 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 19, name: "Vedixcure Amrut Plus Juice - 500 ml", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 20, name: "Vedixcure Heart Care - 500 ml", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 21, name: "Vedixcure Sea Buckthorn Juice - 500 ml", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 22, name: "Vigrosky 60 Capsules", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 23, name: "Weight Loss 60 Tablet", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 24, name: "Weight Loss Powder 200 gm", mrp: 1999.00, dp: 1500.00, pv: 0.25, disc: 499.00 },
+        { id: 25, name: "Product @ 3300 (Any 3 products Among Capsules & Juice)", mrp: 5997.00, dp: 3300.00, pv: 0.50, disc: 2697.00 },
+        { id: 26, name: "Golden Facial Glow Kit", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 27, name: "Vedixcure Biomagnetic Natural Kit", mrp: 15000.00, dp: 10500.00, pv: 2.00, disc: 4500.00 },
+        { id: 28, name: "2 Magnetic Immitation Jewllery Bracelet", mrp: 15000.00, dp: 5000.00, pv: 1.00, disc: 10000.00 },
+        { id: 29, name: "VedixQueen (60 Sanitary Pads)", mrp: 1999.00, dp: 1250.00, pv: 0.25, disc: 749.00 },
+        { id: 30, name: "VedicNutri (Micronutrient)", mrp: 1999.00, dp: 750.00, pv: 0.10, disc: 1249.00 },
+        { id: 31, name: "VedicStick (Spreader)", mrp: 1999.00, dp: 750.00, pv: 0.10, disc: 1249.00 },
+        { id: 32, name: "VedicFlora (For Flowering Stage)", mrp: 1999.00, dp: 999.00, pv: 0.18, disc: 1000.00 },
+        { id: 33, name: "VedicFruit (For Fruiting Stage)", mrp: 1999.00, dp: 1250.00, pv: 0.19, disc: 749.00 },
+        { id: 34, name: "Vedic Carb (Oragin Carbon Granules)", mrp: 1999.00, dp: 1650.00, pv: 0.22, disc: 349.00 }
+    ];
+
+    window.onload = function() {
+        addRow();
+        const dateInput = document.getElementById('billingDate');
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    };
+
+    function addRow() {
+        const tableBody = document.querySelector("#billingTable tbody");
+        const rowCount = tableBody.rows.length + 1;
+        const row = document.createElement("tr");
+
+        let options = `<option value="">-- Select Product --</option>`;
+        productDB.forEach(p => {
+            options += `<option value="${p.id}">${p.name}</option>`;
+        });
+
+        row.innerHTML = `
+            <td data-label="Sr.">${rowCount}</td>
+            <td data-label="Product Description">
+                <select onchange="fillProductDetails(this)">
+                    ${options}
+                </select>
+            </td>
+            <td data-label="MRP (₹)"><input type="number" class="mrp" readonly placeholder="0"></td>
+            <td data-label="DP (₹)"><input type="number" class="dp" readonly placeholder="0"></td>
+            <td data-label="PV"><input type="number" class="pv" readonly placeholder="0"></td>
+            <td data-label="Retail Disc."><input type="number" class="disc" readonly placeholder="0"></td>
+            <td data-label="Qty"><input type="number" class="qty" value="0" min="1" oninput="calculateRowTotal(this)"></td>
+            <td data-label="Total DP"><input type="number" class="row-total" readonly placeholder="0.00" style="font-weight:bold; background:#f0f0f0;"></td>
+            <td data-label="Action" class="no-print-col"><button class="btn-remove" onclick="removeRow(this)">Remove Item</button></td>
+        `;
+
+        tableBody.appendChild(row);
+        updateSrNo();
+    }
+
+    function fillProductDetails(selectElement) {
+        const row = selectElement.closest("tr");
+        const productId = selectElement.value;
+        const product = productDB.find(p => p.id == productId);
+
+        if (product) {
+            row.querySelector(".mrp").value = product.mrp;
+            row.querySelector(".dp").value = product.dp;
+            row.querySelector(".pv").value = product.pv;
+            row.querySelector(".disc").value = product.disc;
+            
+            const qtyInput = row.querySelector(".qty");
+            if(qtyInput.value == 0) qtyInput.value = 1;
+        } else {
+            row.querySelector(".mrp").value = "";
+            row.querySelector(".dp").value = "";
+            row.querySelector(".pv").value = "";
+            row.querySelector(".disc").value = "";
+            row.querySelector(".qty").value = 0;
+        }
+        calculateRowTotal(selectElement);
+    }
+
+    function calculateRowTotal(element) {
+        const row = element.closest("tr");
+        const dp = parseFloat(row.querySelector(".dp").value) || 0;
+        const qty = parseFloat(row.querySelector(".qty").value) || 0;
+        
+        const total = dp * qty;
+        row.querySelector(".row-total").value = total.toFixed(2);
+        
+        calculateGrandTotals();
+    }
+
+    function calculateGrandTotals() {
+        let totalMrp = 0;
+        let totalDp = 0;
+        let totalPv = 0;
+        let totalDisc = 0;
+
+        const rows = document.querySelectorAll("#billingTable tbody tr");
+        
+        rows.forEach(row => {
+            const mrp = parseFloat(row.querySelector(".mrp").value) || 0;
+            const dp = parseFloat(row.querySelector(".dp").value) || 0;
+            const pv = parseFloat(row.querySelector(".pv").value) || 0;
+            const disc = parseFloat(row.querySelector(".disc").value) || 0;
+            const qty = parseFloat(row.querySelector(".qty").value) || 0;
+            
+            totalMrp += (mrp * qty);
+            totalDp += (dp * qty);
+            totalPv += (pv * qty);
+            totalDisc += (disc * qty);
+        });
+
+        document.getElementById("grandTotalMrp").innerText = "₹ " + totalMrp.toLocaleString('en-IN', {minimumFractionDigits: 2});
+        document.getElementById("grandTotalDp").innerText = "₹ " + totalDp.toLocaleString('en-IN', {minimumFractionDigits: 2});
+        document.getElementById("grandTotalPv").innerText = totalPv.toFixed(2);
+        document.getElementById("grandTotalDisc").innerText = "₹ " + totalDisc.toLocaleString('en-IN', {minimumFractionDigits: 2});
+    }
+
+    function removeRow(button) {
+        const row = button.closest("tr");
+        const tableBody = document.querySelector("#billingTable tbody");
+        if(tableBody.rows.length > 1) {
+            row.remove();
+            updateSrNo();
+            calculateGrandTotals();
+        } else {
+            row.querySelector("select").value = "";
+            fillProductDetails(row.querySelector("select"));
+        }
+    }
+
+    function updateSrNo() {
+        const rows = document.querySelectorAll("#billingTable tbody tr");
+        rows.forEach((row, index) => {
+            row.cells[0].innerText = index + 1;
+        });
+    }
+
+    // --- SHARE AS IMAGE FUNCTION ---
+    function shareAsImage() {
+        document.getElementById('exportName').innerText = document.getElementById('customerName').value || "Customer";
+        document.getElementById('exportDate').innerText = document.getElementById('billingDate').value || new Date().toISOString().split('T')[0];
+
+        const exportBody = document.getElementById('exportBody');
+        exportBody.innerHTML = ""; 
+
+        const rows = document.querySelectorAll("#billingTable tbody tr");
+        let hasData = false;
+
+        rows.forEach((row, index) => {
+            const select = row.querySelector("select");
+            const prodName = select.options[select.selectedIndex].text;
+            if(select.value === "") return; 
+            
+            hasData = true;
+            const mrp = row.querySelector(".mrp").value;
+            const dp = row.querySelector(".dp").value;
+            const pv = row.querySelector(".pv").value;
+            const disc = row.querySelector(".disc").value;
+            const qty = row.querySelector(".qty").value;
+            const total = row.querySelector(".row-total").value;
+
+            const newRow = `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${prodName}</td>
+                    <td>${mrp}</td>
+                    <td>${dp}</td>
+                    <td>${pv}</td>
+                    <td>${disc}</td>
+                    <td>${qty}</td>
+                    <td style="font-weight:bold;">${total}</td>
+                </tr>
+            `;
+            exportBody.innerHTML += newRow;
+        });
+
+        document.getElementById('expTotalMrp').innerText = document.getElementById('grandTotalMrp').innerText;
+        document.getElementById('expTotalPv').innerText = document.getElementById('grandTotalPv').innerText;
+        document.getElementById('expTotalDisc').innerText = document.getElementById('grandTotalDisc').innerText;
+        document.getElementById('expGrandTotal').innerText = document.getElementById('grandTotalDp').innerText;
+
+        if(!hasData) { alert("Please add items before sharing!"); return; }
+
+        const element = document.getElementById('exportContainer');
+        html2canvas(element, { scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `Invoice_${document.getElementById('exportName').innerText}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
